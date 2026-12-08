@@ -15,12 +15,16 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - uses: android-actions/setup-android@v3
-
-      - name: 安装 SDK 组件
+      # ubuntu-latest 已预装 Android SDK，不再使用第三方 setup-android（该 action 会挂）
+      - name: 确认 SDK 组件
         run: |
-          yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools" > /dev/null
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          if [ -d "$ANDROID_HOME/platforms/android-34" ]; then
+            echo "android-34 已预装，跳过安装"
+          else
+            yes | sdkmanager --licenses > /dev/null 2>&1 || true
+            sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools" > /dev/null || true
+          fi
 
       - name: 定位工程目录
         run: |
@@ -43,7 +47,6 @@ jobs:
           fi
 
       - name: 编译 Debug APK
-        # 用 bash 执行 gradlew，不依赖可执行位（网页上传会丢失权限）
         run: |
           (cd "$P" && bash gradlew assembleDebug --no-daemon --stacktrace)
           cp "$P/app/build/outputs/apk/debug/app-debug.apk" ./app-debug.apk
